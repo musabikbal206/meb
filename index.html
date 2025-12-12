@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Theme 4 Traditions</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <style>
+        body {
+            font-family: 'Nunito', sans-serif;
+            background-color: #f0f9ff;
+        }
+        h1, h2, h3, .fun-font {
+            font-family: 'Fredoka', sans-serif;
+        }
+
+        /* Tooltip Translation Styling */
+        .phrase-container {
+            display: inline-block;
+            position: relative;
+            cursor: pointer;
+            margin: 0 2px;
+            border-bottom: 2px solid transparent;
+            transition: border-color 0.2s;
+        }
+        
+        .phrase-container:hover {
+            border-bottom: 2px dashed #f97316;
+            background-color: #fff7ed;
+            border-radius: 4px;
+        }
+
+        .tr-text {
+            visibility: hidden;
+            opacity: 0;
+            position: absolute;
+            bottom: 120%;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #ea580c;
+            color: white;
+            text-align: center;
+            padding: 6px 10px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-family: 'Fredoka', sans-serif;
+            white-space: nowrap;
+            z-index: 10;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            transition: all 0.2s ease-in-out;
+            font-weight: 500;
+        }
+
+        .tr-text::after {
+            content: "";
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            margin-left: -5px;
+            border-width: 5px;
+            border-style: solid;
+            border-color: #ea580c transparent transparent transparent;
+        }
+
+        .phrase-container:hover .tr-text {
+            visibility: visible;
+            opacity: 1;
+            bottom: 110%;
+        }
+
+        .en-text {
+            font-size: 1.15rem;
+            color: #374151;
+            line-height: 1.8;
+        }
+
+        /* Drag and Drop & Scramble */
+        .draggable-item, .scramble-word {
+            cursor: grab;
+            transition: transform 0.2s, box-shadow 0.2s;
+            touch-action: none; 
+        }
+        .draggable-item:active, .scramble-word:active {
+            cursor: grabbing;
+            transform: scale(1.05);
+        }
+        .drop-zone.drag-over {
+            background-color: #dbeafe;
+            border-color: #3b82f6;
+            transform: scale(1.01);
+        }
+
+        /* Animations */
+        @keyframes pop {
+            0% { transform: scale(0.8); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .success-check {
+            animation: pop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        /* Custom Checkbox */
+        .culture-check {
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            border: 2px solid #cbd5e1;
+            border-radius: 6px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+        .culture-check:checked {
+            background-color: #10b981;
+            border-color: #10b981;
+        }
+        .culture-check:checked::after {
+            content: '\f00c';
+            font-family: 'Font Awesome 6 Free';
+            font-weight: 900;
+            color: white;
+            font-size: 14px;
+        }
+        .culture-check.wrong {
+            background-color: #ef4444;
+            border-color: #ef4444;
+            animation: shake 0.4s;
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        /* Tab Transitions */
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.4s ease-in-out;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Student Chooser Button */
+        .fab-btn {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            z-index: 100;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            transition: transform 0.2s;
+        }
+        .fab-btn:hover {
+            transform: scale(1.1) rotate(5deg);
+        }
+        .fab-btn:active {
+            transform: scale(0.9);
+        }
+    </style>
+</head>
+<body class="text-gray-800 antialiased min-h-screen flex flex-col pb-20">
+
+    <!-- Header -->
+    <header class="bg-gradient-to-r from-teal-600 to-blue-600 text-white shadow-lg p-6 sticky top-0 z-50">
+        <div class="max-w-5xl mx-auto flex flex-col md:flex-row items-center justify-between">
+            <div class="flex items-center gap-4 mb-4 md:mb-0">
+                <div class="bg-white p-3 rounded-full text-teal-600 shadow-lg">
+                    <i class="fas fa-landmark text-2xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-3xl font-bold tracking-wide">Traditions</h1>
+                    <p class="text-teal-100 font-medium">Theme 4</p>
+                </div>
+            </div>
+            <div class="flex gap-2">
+                <button onclick="window.scrollTo({top: 0, behavior: 'smooth'})" class="bg-white/20 hover:bg-white/30 px-4 py-2 rounded-lg backdrop-blur-sm transition text-sm font-semibold">
+                    Reading
+                </button>
+                <button onclick="document.getElementById('quiz-section').scrollIntoView({behavior: 'smooth'})" class="bg-white/20 hover:bg-white/30 px-4 py-2 rounded-lg backdrop-blur-sm transition text-sm font-semibold">
+                    Quiz
+                </button>
+                <button onclick="document.getElementById('culture-section').scrollIntoView({behavior: 'smooth'})" class="bg-white/20 hover:bg-white/30 px-4 py-2 rounded-lg backdrop-blur-sm transition text-sm font-semibold">
+                    Culture
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-grow max-w-5xl mx-auto w-full p-4 space-y-12">
+
+        <!-- SECTION 1: READING & TRANSLATION -->
+        <section class="bg-white rounded-2xl shadow-xl overflow-hidden border-t-8 border-orange-500">
+            <!-- Grandfather Visual Header -->
+            <div class="h-80 bg-gray-200 relative overflow-hidden group">
+                <img src="https://images.unsplash.com/photo-1529156069898-49953e39b3ac?q=80&w=1200&auto=format&fit=crop" 
+                     alt="Grandfather talking to granddaughter" 
+                     class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105">
+                
+                <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent flex flex-col justify-end p-8">
+                    <div class="max-w-3xl">
+                        <span class="bg-orange-500 text-white text-xs font-bold px-2 py-1 rounded uppercase tracking-wider mb-2 inline-block">Story Time</span>
+                        <h2 class="text-4xl font-bold text-white mb-2 flex items-center gap-3">
+                            <i class="fas fa-book-reader text-orange-400"></i>
+                            The Grandfather's Story
+                        </h2>
+                        <p class="text-orange-100 text-lg">Hover over any phrase below to see its Turkish meaning.</p>
+                    </div>
+                </div>
+                
+                <button onclick="readStory()" id="readBtn" class="absolute top-6 right-6 bg-white hover:bg-orange-50 text-orange-600 px-6 py-3 rounded-full font-bold shadow-lg transition flex items-center gap-2 group border border-orange-100 z-10">
+                    <i class="fas fa-volume-up group-hover:scale-110 transition-transform text-xl"></i>
+                    <span>Read Aloud</span>
+                </button>
+            </div>
+
+            <div class="p-8 bg-orange-50/30">
+                <div class="bg-white p-8 rounded-xl border border-orange-100 shadow-sm leading-loose text-justify mb-8" id="story-container">
+                    <!-- Content injected via JS -->
+                </div>
+
+                <!-- EXTRA ACTIVITY 1: TRUE/FALSE CHECK -->
+                <div class="bg-white p-6 rounded-xl border border-orange-200 shadow-sm">
+                    <h3 class="text-lg font-bold text-orange-600 mb-4 flex items-center"><i class="fas fa-check-double mr-2"></i> Quick Check: True or False?</h3>
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between p-3 bg-orange-50 rounded-lg">
+                            <span class="font-medium text-gray-700">1. Grandfather says housework is harder today.</span>
+                            <div class="flex gap-2">
+                                <button onclick="checkTF(this, false)" class="px-3 py-1 bg-white border border-gray-300 rounded text-sm hover:bg-gray-100">True</button>
+                                <button onclick="checkTF(this, true)" class="px-3 py-1 bg-white border border-gray-300 rounded text-sm hover:bg-gray-100">False</button>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between p-3 bg-orange-50 rounded-lg">
+                            <span class="font-medium text-gray-700">2. Neighbourhood relations were important in the past.</span>
+                            <div class="flex gap-2">
+                                <button onclick="checkTF(this, true)" class="px-3 py-1 bg-white border border-gray-300 rounded text-sm hover:bg-gray-100">True</button>
+                                <button onclick="checkTF(this, false)" class="px-3 py-1 bg-white border border-gray-300 rounded text-sm hover:bg-gray-100">False</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 2: MULTIPLE CHOICE QUIZ -->
+        <section id="quiz-section" class="bg-white rounded-2xl shadow-xl overflow-hidden border-t-8 border-blue-500">
+             <div class="h-40 bg-blue-600 relative overflow-hidden flex items-center justify-between px-10">
+                 <!-- Decorative BG Image -->
+                 <img src="https://images.unsplash.com/photo-1434030216411-0b793f4b4173?q=80&w=1200&auto=format&fit=crop" class="absolute inset-0 w-full h-full object-cover opacity-20 mix-blend-overlay">
+                 
+                 <div class="relative z-10">
+                    <span class="text-blue-200 font-bold uppercase tracking-widest text-sm">Check Understanding</span>
+                    <h2 class="text-4xl font-bold text-white mt-1">
+                        <i class="fas fa-clipboard-check mr-2"></i> Quiz Time
+                    </h2>
+                 </div>
+                 <i class="fas fa-pencil-alt text-8xl text-white opacity-20 relative z-10 transform rotate-12"></i>
+            </div>
+            
+            <div class="p-8">
+                <div class="grid gap-6 md:grid-cols-2 mb-8">
+                    <!-- Question 1 -->
+                    <div class="quiz-card bg-gray-50 p-6 rounded-xl border border-gray-200 hover:shadow-lg transition duration-300">
+                        <h3 class="font-bold text-lg mb-4 text-blue-800 flex gap-2">
+                            <span class="bg-blue-100 text-blue-600 w-8 h-8 flex items-center justify-center rounded-full text-sm">1</span>
+                            Why don’t people buy special clothes for religious festivals nowadays?
+                        </h3>
+                        <div class="space-y-3">
+                            <button onclick="checkQuiz(this, false)" class="w-full text-left p-3 rounded-lg bg-white border border-gray-200 hover:bg-blue-50 transition">A. Because clothes are too expensive.</button>
+                            <button onclick="checkQuiz(this, true)" class="w-full text-left p-3 rounded-lg bg-white border border-gray-200 hover:bg-blue-50 transition">B. Because they buy clothes frequently anyway.</button>
+                            <button onclick="checkQuiz(this, false)" class="w-full text-left p-3 rounded-lg bg-white border border-gray-200 hover:bg-blue-50 transition">C. Because they prefer old clothes.</button>
+                        </div>
+                    </div>
+
+                    <!-- Question 2 -->
+                    <div class="quiz-card bg-gray-50 p-6 rounded-xl border border-gray-200 hover:shadow-lg transition duration-300">
+                        <h3 class="font-bold text-lg mb-4 text-blue-800 flex gap-2">
+                            <span class="bg-blue-100 text-blue-600 w-8 h-8 flex items-center justify-center rounded-full text-sm">2</span>
+                            Why is housework easier nowadays?
+                        </h3>
+                        <div class="space-y-3">
+                            <button onclick="checkQuiz(this, false)" class="w-full text-left p-3 rounded-lg bg-white border border-gray-200 hover:bg-blue-50 transition">A. Because houses are smaller.</button>
+                            <button onclick="checkQuiz(this, true)" class="w-full text-left p-3 rounded-lg bg-white border border-gray-200 hover:bg-blue-50 transition">B. Because we have household appliances.</button>
+                            <button onclick="checkQuiz(this, false)" class="w-full text-left p-3 rounded-lg bg-white border border-gray-200 hover:bg-blue-50 transition">C. Because men do all the work.</button>
+                        </div>
+                    </div>
+
+                    <!-- Question 3 -->
+                    <div class="quiz-card bg-gray-50 p-6 rounded-xl border border-gray-200 hover:shadow-lg transition duration-300">
+                        <h3 class="font-bold text-lg mb-4 text-blue-800 flex gap-2">
+                            <span class="bg-blue-100 text-blue-600 w-8 h-8 flex items-center justify-center rounded-full text-sm">3</span>
+                            What was neighbourhood like in the past?
+                        </h3>
+                        <div class="space-y-3">
+                            <button onclick="checkQuiz(this, true)" class="w-full text-left p-3 rounded-lg bg-white border border-gray-200 hover:bg-blue-50 transition">A. It was very important; people were close.</button>
+                            <button onclick="checkQuiz(this, false)" class="w-full text-left p-3 rounded-lg bg-white border border-gray-200 hover:bg-blue-50 transition">B. People didn't know their neighbours.</button>
+                            <button onclick="checkQuiz(this, false)" class="w-full text-left p-3 rounded-lg bg-white border border-gray-200 hover:bg-blue-50 transition">C. Neighbours only met at the cinema.</button>
+                        </div>
+                    </div>
+
+                    <!-- Question 4 -->
+                    <div class="quiz-card bg-gray-50 p-6 rounded-xl border border-gray-200 hover:shadow-lg transition duration-300">
+                        <h3 class="font-bold text-lg mb-4 text-blue-800 flex gap-2">
+                            <span class="bg-blue-100 text-blue-600 w-8 h-8 flex items-center justify-center rounded-full text-sm">4</span>
+                            What was good about reading in the past?
+                        </h3>
+                        <div class="space-y-3">
+                            <button onclick="checkQuiz(this, false)" class="w-full text-left p-3 rounded-lg bg-white border border-gray-200 hover:bg-blue-50 transition">A. Books were cheaper.</button>
+                            <button onclick="checkQuiz(this, false)" class="w-full text-left p-3 rounded-lg bg-white border border-gray-200 hover:bg-blue-50 transition">B. People read on tablets.</button>
+                            <button onclick="checkQuiz(this, true)" class="w-full text-left p-3 rounded-lg bg-white border border-gray-200 hover:bg-blue-50 transition">C. People used to read more books than watch TV.</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- EXTRA ACTIVITY 2: JEREED BONUS -->
+                <div class="bg-blue-50 rounded-xl p-6 border-2 border-blue-200">
+                    <div class="flex flex-col md:flex-row gap-6">
+                        <div class="md:w-2/3">
+                            <span class="bg-blue-600 text-white text-xs font-bold px-2 py-1 rounded mb-2 inline-block">BONUS TOPIC</span>
+                            <h3 class="text-xl font-bold text-blue-800 mb-2">The Tradition of Jereed</h3>
+                            <p class="text-sm text-gray-700 leading-relaxed mb-4 italic">
+                                "Jereed used to be very popular all over Anatolia 50-60 years ago... Men used to play this game and generally perform it at weddings, on special days or at fairs... If the players are on horses, there are two teams and ten people in each team."
+                            </p>
+                            <h4 class="font-bold text-gray-800 mb-2">Question 5: Where is Jereed typically performed?</h4>
+                            <div class="space-y-2">
+                                <button onclick="checkQuiz(this, true)" class="w-full text-left p-3 rounded bg-white border border-gray-300 hover:bg-blue-100 text-sm">A. At weddings, special days, or fairs.</button>
+                                <button onclick="checkQuiz(this, false)" class="w-full text-left p-3 rounded bg-white border border-gray-300 hover:bg-blue-100 text-sm">B. Only in modern stadiums.</button>
+                            </div>
+                        </div>
+                        <div class="md:w-1/3 flex items-center justify-center bg-blue-200 rounded-lg text-blue-800">
+                            <i class="fas fa-horse-head text-6xl"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 3: DRAG AND DROP -->
+        <section class="bg-white rounded-2xl shadow-xl overflow-hidden border-t-8 border-green-500">
+            <!-- New Activity Header Image (UPDATED LINK) -->
+             <div class="h-40 relative overflow-hidden">
+                <img src="https://images.unsplash.com/photo-1453728013993-6d66e9c9123a?q=80&w=1200&auto=format&fit=crop" 
+                     class="w-full h-full object-cover opacity-90" alt="Lens focusing on time">
+                <div class="absolute inset-0 bg-gradient-to-r from-green-900/80 to-transparent flex items-center px-8">
+                     <div class="text-white">
+                        <span class="bg-green-500 text-xs font-bold px-2 py-1 rounded uppercase tracking-wider mb-2 inline-block">Interactive Activity</span>
+                        <h2 class="text-3xl font-bold flex items-center gap-2">
+                            <i class="fas fa-random text-green-400"></i> Past vs. Present Sort
+                        </h2>
+                     </div>
+                </div>
+             </div>
+
+            <div class="p-6 md:p-8">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+                    <!-- Source -->
+                    <div class="lg:col-span-3 bg-gray-100 p-6 rounded-xl border border-gray-200 relative">
+                        <span class="absolute -top-3 left-4 bg-gray-600 text-white text-xs font-bold px-3 py-1 rounded-full">SENTENCES</span>
+                        <p class="text-gray-500 mb-4 text-sm">Drag the cards below to the correct time period.</p>
+                        <div id="source-container" class="flex flex-wrap gap-3 min-h-[60px]"></div>
+                    </div>
+
+                    <!-- Past Zone -->
+                    <div class="bg-amber-50 rounded-xl border-2 border-dashed border-amber-300 p-4 flex flex-col h-full min-h-[300px] drop-zone" ondragover="allowDrop(event)" ondrop="drop(event, 'past')">
+                        <div class="bg-amber-500 text-white py-4 px-4 rounded-lg mb-4 text-center font-bold shadow-md transform -rotate-1">
+                            <i class="fas fa-history mr-2 text-xl"></i> Characteristics of the Past
+                        </div>
+                        <div class="content-area flex-grow space-y-2"></div>
+                    </div>
+
+                    <!-- Present Zone -->
+                    <div class="bg-teal-50 rounded-xl border-2 border-dashed border-teal-300 p-4 flex flex-col h-full min-h-[300px] drop-zone" ondragover="allowDrop(event)" ondrop="drop(event, 'present')">
+                        <div class="bg-teal-500 text-white py-4 px-4 rounded-lg mb-4 text-center font-bold shadow-md transform rotate-1">
+                            <i class="fas fa-mobile-alt mr-2 text-xl"></i> Characteristics of the 21st Century
+                        </div>
+                        <div class="content-area flex-grow space-y-2"></div>
+                    </div>
+                </div>
+
+                <!-- EXTRA ACTIVITY 3: SENTENCE SCRAMBLE -->
+                <div class="bg-green-50 p-6 rounded-xl border border-green-200">
+                    <h3 class="font-bold text-green-800 mb-4"><i class="fas fa-puzzle-piece mr-2"></i> Challenge: Sentence Scramble</h3>
+                    <p class="text-sm text-gray-600 mb-4">Click the words in the correct order to form a sentence about the past.</p>
+                    
+                    <div id="scramble-source" class="flex flex-wrap gap-2 mb-4 justify-center min-h-[50px] bg-white/50 p-2 rounded">
+                        <!-- Words injected by JS -->
+                    </div>
+                    
+                    <div class="flex items-center gap-2">
+                        <div id="scramble-target" class="flex-grow bg-white border-b-2 border-green-400 h-12 flex items-center px-4 font-bold text-lg text-gray-700 rounded-t"></div>
+                        <button onclick="resetScramble()" class="bg-gray-200 hover:bg-gray-300 text-gray-600 px-3 py-2 rounded"><i class="fas fa-undo"></i></button>
+                    </div>
+                    <div id="scramble-msg" class="text-sm font-bold mt-2 h-5 text-green-600"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 4: CULTURE CORNER -->
+        <section id="culture-section" class="bg-white rounded-2xl shadow-xl overflow-hidden border-t-8 border-purple-600 mb-8">
+            <!-- New Header Image (UPDATED LINK) -->
+            <div class="h-40 bg-purple-700 relative overflow-hidden">
+                <img src="https://images.unsplash.com/photo-1533174072545-e8d4aa97edf9?q=80&w=1200&auto=format&fit=crop" alt="Red Curtains" class="w-full h-full object-cover opacity-60">
+                <div class="absolute inset-0 flex flex-col items-center justify-center text-center px-4">
+                    <span class="text-white font-bold uppercase tracking-widest text-xs mb-1 border border-white px-2 py-0.5 rounded">Traditional Arts</span>
+                    <h2 class="text-3xl md:text-4xl font-bold text-white shadow-black drop-shadow-md mt-2">
+                        <i class="fas fa-theater-masks mr-3"></i> Arts Challenge
+                    </h2>
+                </div>
+            </div>
+
+            <div class="p-6 md:p-8">
+                <p class="text-center text-gray-600 mb-6 font-medium bg-purple-50 inline-block px-4 py-2 rounded-full mx-auto block w-fit border border-purple-100">
+                    <i class="fas fa-info-circle mr-2 text-purple-500"></i>Tick the characteristics that belong to each art form.
+                </p>
+                
+                <!-- Tabs -->
+                <div class="flex justify-center flex-wrap gap-2 mb-8">
+                    <button onclick="openTab('karagoz')" class="tab-btn active px-6 py-3 rounded-full font-bold text-gray-600 bg-gray-100 hover:bg-purple-100 transition shadow-sm border-2 border-transparent" id="btn-karagoz">
+                        Karagöz & Hacivat
+                    </button>
+                    <button onclick="openTab('meddah')" class="tab-btn px-6 py-3 rounded-full font-bold text-gray-600 bg-gray-100 hover:bg-yellow-100 transition shadow-sm border-2 border-transparent" id="btn-meddah">
+                        Meddah
+                    </button>
+                    <button onclick="openTab('orta')" class="tab-btn px-6 py-3 rounded-full font-bold text-gray-600 bg-gray-100 hover:bg-pink-100 transition shadow-sm border-2 border-transparent" id="btn-orta">
+                        Orta Oyunu
+                    </button>
+                </div>
+
+                <!-- Content Area -->
+                <div class="min-h-[400px] mb-8">
+                    
+                    <!-- Karagoz -->
+                    <div id="karagoz" class="tab-content active max-w-2xl mx-auto">
+                        <div class="bg-purple-50 p-6 rounded-2xl border border-purple-100 shadow-inner relative overflow-hidden">
+                            <i class="fas fa-moon absolute -bottom-10 -right-10 text-9xl text-purple-200 opacity-50"></i>
+                            <h3 class="text-xl font-bold text-purple-800 mb-4 text-center relative z-10">Select features of Karagöz & Hacivat:</h3>
+                            <div class="space-y-3 relative z-10" id="karagoz-list"></div>
+                        </div>
+                    </div>
+
+                    <!-- Meddah -->
+                    <div id="meddah" class="tab-content max-w-2xl mx-auto">
+                        <div class="bg-yellow-50 p-6 rounded-2xl border border-yellow-100 shadow-inner relative overflow-hidden">
+                            <i class="fas fa-microphone-alt absolute -bottom-10 -right-10 text-9xl text-yellow-200 opacity-50"></i>
+                            <h3 class="text-xl font-bold text-yellow-800 mb-4 text-center relative z-10">Select features of Meddah:</h3>
+                            <div class="space-y-3 relative z-10" id="meddah-list"></div>
+                        </div>
+                    </div>
+
+                    <!-- Orta Oyunu -->
+                    <div id="orta" class="tab-content max-w-2xl mx-auto">
+                        <div class="bg-pink-50 p-6 rounded-2xl border border-pink-100 shadow-inner relative overflow-hidden">
+                            <i class="fas fa-users absolute -bottom-10 -right-10 text-9xl text-pink-200 opacity-50"></i>
+                            <h3 class="text-xl font-bold text-pink-800 mb-4 text-center relative z-10">Select features of Orta Oyunu:</h3>
+                            <div class="space-y-3 relative z-10" id="orta-list"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- EXTRA ACTIVITY 4: RIDDLE -->
+                <div class="max-w-md mx-auto bg-gray-800 text-white p-6 rounded-xl shadow-lg text-center">
+                    <h3 class="text-purple-300 font-bold mb-2 uppercase tracking-wide text-xs">Mystery Riddle</h3>
+                    <p class="text-lg font-serif italic mb-4">"I perform alone with my stick and handkerchief. I tell stories and imitate many people. Who am I?"</p>
+                    <div id="riddle-answer" class="hidden mb-3 text-yellow-400 font-bold text-xl animate-bounce">
+                        I am a Meddah!
+                    </div>
+                    <button onclick="document.getElementById('riddle-answer').classList.remove('hidden'); this.style.display='none'" class="bg-purple-600 hover:bg-purple-500 text-white px-6 py-2 rounded-full font-bold transition">
+                        Reveal Answer
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- STUDENT CHOOSER FAB -->
+    <button onclick="pickStudent()" class="fab-btn bg-gradient-to-r from-pink-500 to-rose-500 text-white w-16 h-16 rounded-full flex items-center justify-center text-2xl font-bold hover:shadow-xl group" title="Pick Random Student">
+        <i class="fas fa-dice text-2xl group-hover:hidden"></i>
+        <span class="hidden group-hover:block text-xs font-bold px-2 text-center leading-tight">Pick<br>Student</span>
+    </button>
+
+    <!-- Student Modal -->
+    <div id="student-modal" class="fixed inset-0 bg-black/60 z-[200] hidden flex items-center justify-center backdrop-blur-sm">
+        <div class="bg-white rounded-2xl p-8 text-center max-w-sm w-full mx-4 shadow-2xl transform scale-100 transition-all">
+            <h3 class="text-2xl font-bold text-gray-800 mb-2">Lucky Student</h3>
+            <div id="student-number" class="text-8xl font-black text-transparent bg-clip-text bg-gradient-to-br from-pink-500 to-orange-400 py-4">
+                --
+            </div>
+            <p class="text-gray-500 mb-6">out of 36 students</p>
+            <button onclick="document.getElementById('student-modal').classList.add('hidden')" class="bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold py-2 px-6 rounded-full">
+                Close
+            </button>
+        </div>
+    </div>
+
+    <footer class="bg-gray-800 text-gray-400 py-8 text-center text-sm mt-auto">
+        <p>Interactive English Lesson • Theme 4 Traditions</p>
+    </footer>
+
+    <script>
+        // --- DATA & LOGIC ---
+
+        // 1. STORY DATA
+        const storyData = [
+            { en: "My dear granddaughter,", tr: "Sevgili torunum," },
+            { en: "thank you", tr: "teşekkürler" },
+            { en: "for visiting me", tr: "beni ziyaret ettiğin için" },
+            { en: "on this religious festival morning.", tr: "bu dini bayram sabahında." },
+            { en: "You know,", tr: "Biliyorsun," },
+            { en: "some people", tr: "bazı insanlar" },
+            { en: "go on holiday", tr: "tatile gidiyor" },
+            { en: "during religious festivals", tr: "dini bayramlarda" },
+            { en: "these days.", tr: "bugünlerde." },
+            { en: "Religious festivals", tr: "Dini bayramlar" },
+            { en: "were different", tr: "farklıydı" },
+            { en: "when I was a child.", tr: "ben çocukken." },
+            { en: "All relatives", tr: "Tüm akrabalar" },
+            { en: "and friends", tr: "ve arkadaşlar" },
+            { en: "used to visit", tr: "ziyaret ederdi" },
+            { en: "one another", tr: "birbirini" },
+            { en: "during those days,", tr: "o günlerde," },
+            { en: "not after the festival.", tr: "bayramdan sonra değil." },
+            { en: "We always wore", tr: "Her zaman gierdik" },
+            { en: "new clothes.", tr: "yeni kıyafetler." },
+            { en: "Nowadays,", tr: "Bugünlerde," },
+            { en: "people don't buy", tr: "insanlar almıyor" },
+            { en: "special clothes", tr: "özel kıyafetler" },
+            { en: "for festivals", tr: "bayramlar için" },
+            { en: "because", tr: "çünkü" },
+            { en: "they frequently buy", tr: "sık sık alıyorlar" },
+            { en: "a lot of clothes", tr: "çok kıyafet" },
+            { en: "and they don't give", tr: "ve vermiyorlar" },
+            { en: "any particular importance", tr: "herhangi bir özel önem" },
+            { en: "to them.", tr: "onlara." },
+            { en: "They consider", tr: "Onlar görüyor" },
+            { en: "religious festivals", tr: "dini bayramları" },
+            { en: "as holidays", tr: "tatil olarak" },
+            { en: "because", tr: "çünkü" },
+            { en: "they have to work hard.", tr: "çok çalışmaları gerekiyor." },
+            { en: "Life was different", tr: "Hayat farklıydı" },
+            { en: "in the past.", tr: "geçmişte." },
+            { en: "For example,", tr: "Örneğin," },
+            { en: "only a few women", tr: "sadece birkaç kadın" },
+            { en: "used to work.", tr: "çalışırdı." },
+            { en: "Most women", tr: "Çoğu kadın" },
+            { en: "stayed at home", tr: "evde kalırdı" },
+            { en: "to look after", tr: "bakmak için" },
+            { en: "their children", tr: "çocuklarına" },
+            { en: "because", tr: "çünkü" },
+            { en: "there didn't use to be", tr: "yoktu" },
+            { en: "many nurseries.", tr: "çok kreş." },
+            { en: "Doing housework", tr: "Ev işi yapmak" },
+            { en: "is easier now.", tr: "şimdi daha kolay." },
+            { en: "We have", tr: "Sahibiz" },
+            { en: "different household appliances", tr: "farklı ev aletlerine" },
+            { en: "in our century;", tr: "bizim yüzyılımızda;" },
+            { en: "washing machine,", tr: "çamaşır makinesi," },
+            { en: "dishwasher,", tr: "bulaşık makinesi," },
+            { en: "vacuum cleaner, etc.", tr: "elektrikli süpürge, vb." },
+            { en: "My great grandmother", tr: "Büyük büyükannem" },
+            { en: "used to wash", tr: "yıkardı" },
+            { en: "the clothes by hand.", tr: "kıyafetleri elde." },
+             { en: "In the past,", tr: "Geçmişte," },
+            { en: "neighbourhood was very important.", tr: "komşuluk çok önemliydi." },
+            { en: "Nowadays,", tr: "Bugünlerde," },
+            { en: "we don't even know", tr: "bile tanımıyoruz" },
+            { en: "our neighbours.", tr: "komşularımızı." }
+        ];
+
+        // 2. CULTURE QUIZ DATA
+        const cultureData = {
+            karagoz: [
+                { text: "Shadow play", correct: true },
+                { text: "Puppets", correct: true },
+                { text: "Screen", correct: true },
+                { text: "A few performers", correct: true },
+                { text: "Hacivat uneducated", correct: false }, 
+                { text: "Singer", correct: true }
+            ],
+            meddah: [
+                { text: "Storyteller", correct: true },
+                { text: "A lesson in the story", correct: true },
+                { text: "A lot of topics in the story", correct: true },
+                { text: "Music", correct: false }, 
+                { text: "One person many characters", correct: true }
+            ],
+            orta: [
+                { text: "Written text", correct: false }, 
+                { text: "Live players", correct: true },
+                { text: "Dances", correct: true },
+                { text: "Screen", correct: false }, 
+                { text: "Round stage", correct: true }
+            ]
+        };
+
+        // --- RENDER FUNCTIONS ---
+
+        function renderStory() {
+            const container = document.getElementById('story-container');
+            let html = '';
+            storyData.forEach(item => {
+                html += `
+                    <div class="phrase-container">
+                        <span class="en-text">${item.en}</span>
+                        <span class="tr-text">${item.tr}</span>
+                    </div>
+                `;
+            });
+            container.innerHTML = html;
+        }
+
+        function renderCultureChecklists() {
+            for (const [key, items] of Object.entries(cultureData)) {
+                const list = document.getElementById(`${key}-list`);
+                items.forEach((item, index) => {
+                    const row = document.createElement('div');
+                    row.className = "flex items-center justify-between bg-white p-3 rounded-lg border border-gray-200 hover:bg-gray-50 transition";
+                    row.innerHTML = `
+                        <span class="font-medium text-gray-700">${item.text}</span>
+                        <input type="checkbox" class="culture-check" onchange="validateCulture(this, ${item.correct})">
+                    `;
+                    list.appendChild(row);
+                });
+            }
+        }
+
+        // --- INTERACTION LOGIC ---
+
+        function checkTF(btn, isCorrect) {
+             const parent = btn.parentElement;
+             parent.querySelectorAll('button').forEach(b => {
+                 b.disabled = true;
+                 b.classList.add('opacity-50');
+             });
+             
+             if(isCorrect) {
+                 btn.classList.remove('bg-white', 'border-gray-300', 'opacity-50');
+                 btn.classList.add('bg-green-500', 'text-white', 'border-green-600');
+                 btn.innerHTML += ' <i class="fas fa-check"></i>';
+             } else {
+                 btn.classList.remove('bg-white', 'border-gray-300', 'opacity-50');
+                 btn.classList.add('bg-red-500', 'text-white', 'border-red-600');
+                 btn.innerHTML += ' <i class="fas fa-times"></i>';
+             }
+        }
+
+        function validateCulture(checkbox, isCorrect) {
+            if (isCorrect) {
+                if (checkbox.checked) {
+                    checkbox.parentElement.classList.add('bg-green-50', 'border-green-300');
+                    checkbox.parentElement.classList.remove('bg-white', 'border-gray-200');
+                } else {
+                    checkbox.parentElement.classList.remove('bg-green-50', 'border-green-300');
+                    checkbox.parentElement.classList.add('bg-white', 'border-gray-200');
+                }
+            } else {
+                if (checkbox.checked) {
+                    checkbox.classList.add('wrong');
+                    setTimeout(() => {
+                        checkbox.checked = false;
+                        checkbox.classList.remove('wrong');
+                    }, 400);
+                }
+            }
+        }
+
+        function checkQuiz(btn, isCorrect) {
+            const allBtns = btn.parentElement.querySelectorAll('button');
+            allBtns.forEach(b => b.disabled = true);
+            
+            if(isCorrect) {
+                btn.classList.remove('bg-white', 'hover:bg-blue-50');
+                btn.classList.add('bg-green-100', 'border-green-500', 'text-green-800');
+                btn.innerHTML = `<span class="font-bold mr-2">B.</span> ${btn.innerText.substring(2)} <i class="fas fa-check-circle text-green-600 ml-auto"></i>`;
+                btn.classList.add('flex', 'items-center');
+            } else {
+                btn.classList.remove('bg-white', 'hover:bg-blue-50');
+                btn.classList.add('bg-red-100', 'border-red-500', 'text-red-800');
+                 const letter = btn.innerText.substring(0, 2);
+                 const text = btn.innerText.substring(2);
+                btn.innerHTML = `<span class="font-bold mr-2">${letter}</span> ${text} <i class="fas fa-times-circle text-red-600 ml-auto"></i>`;
+                btn.classList.add('flex', 'items-center');
+                
+                allBtns.forEach(b => {
+                    if(b.getAttribute('onclick').includes('true')) {
+                         b.classList.add('bg-green-50', 'border-green-300');
+                    }
+                });
+            }
+        }
+
+        function readStory() {
+            const text = storyData.map(i => i.en).join(' ');
+            const btn = document.getElementById('readBtn');
+            const icon = btn.querySelector('i');
+            
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'en-US';
+                utterance.rate = 0.9;
+                
+                btn.classList.add('ring-4', 'ring-orange-200', 'bg-orange-50');
+                icon.classList.remove('fa-volume-up');
+                icon.classList.add('fa-spinner', 'fa-spin');
+
+                utterance.onend = function() {
+                    btn.classList.remove('ring-4', 'ring-orange-200', 'bg-orange-50');
+                    icon.classList.add('fa-volume-up');
+                    icon.classList.remove('fa-spinner', 'fa-spin');
+                };
+
+                window.speechSynthesis.speak(utterance);
+            } else {
+                alert("Text-to-Speech not supported in this browser.");
+            }
+        }
+
+        function openTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(b => {
+                b.classList.remove('active', 'border-purple-500', 'border-yellow-500', 'border-pink-500', 'bg-white');
+                b.classList.add('border-transparent', 'bg-gray-100');
+            });
+
+            document.getElementById(tabName).classList.add('active');
+            const btn = document.getElementById(`btn-${tabName}`);
+            btn.classList.remove('border-transparent', 'bg-gray-100');
+            btn.classList.add('bg-white');
+            
+            if(tabName === 'karagoz') btn.classList.add('border-purple-500', 'text-purple-600');
+            if(tabName === 'meddah') btn.classList.add('border-yellow-500', 'text-yellow-600');
+            if(tabName === 'orta') btn.classList.add('border-pink-500', 'text-pink-600');
+        }
+
+        // --- DRAG AND DROP ---
+        const dragItems = [
+            { id: 1, text: "Relatives used to visit during festivals.", type: "past" },
+            { id: 2, text: "We always wore new clothes.", type: "past" },
+            { id: 3, text: "Most women stayed at home.", type: "past" },
+            { id: 4, text: "People used to read more books.", type: "past" },
+            { id: 5, text: "People go on holiday now.", type: "present" },
+            { id: 6, text: "We only watch TV and check phones.", type: "present" },
+            { id: 7, text: "Every couple wants a nuclear family.", type: "present" },
+            { id: 8, text: "Doing housework is easier with appliances.", type: "present" }
+        ];
+
+        function initDragGame() {
+            const container = document.getElementById('source-container');
+            dragItems.sort(() => Math.random() - 0.5);
+            
+            dragItems.forEach(item => {
+                const el = document.createElement('div');
+                el.className = 'draggable-item bg-white p-3 rounded-lg border border-gray-300 text-sm hover:shadow-md cursor-grab select-none font-medium text-gray-700 shadow-sm';
+                el.draggable = true;
+                el.id = `drag-${item.id}`;
+                el.dataset.type = item.type;
+                el.innerText = item.text;
+                
+                el.addEventListener('dragstart', e => {
+                    e.dataTransfer.setData('text/plain', e.target.id);
+                    e.dataTransfer.setData('type', e.target.dataset.type);
+                });
+                
+                container.appendChild(el);
+            });
+        }
+
+        function allowDrop(e) {
+            e.preventDefault();
+            e.currentTarget.classList.add('drag-over');
+        }
+
+        function drop(e, zoneType) {
+            e.preventDefault();
+            const zone = e.currentTarget;
+            zone.classList.remove('drag-over');
+            
+            const id = e.dataTransfer.getData('text/plain');
+            const type = e.dataTransfer.getData('type');
+            const el = document.getElementById(id);
+
+            if (type === zoneType) {
+                zone.querySelector('.content-area').appendChild(el);
+                el.className = "p-3 rounded-lg bg-white border-l-4 border-green-500 shadow-sm text-sm font-semibold flex items-center justify-between animate-fade-in";
+                el.draggable = false;
+                el.innerHTML += '<i class="fas fa-check text-green-500 success-check"></i>';
+            } else {
+                el.classList.add('border-red-500', 'bg-red-50');
+                setTimeout(() => {
+                    el.classList.remove('border-red-500', 'bg-red-50');
+                }, 500);
+            }
+        }
+
+        document.querySelectorAll('.drop-zone').forEach(z => {
+            z.addEventListener('dragleave', () => z.classList.remove('drag-over'));
+        });
+
+        // --- SENTENCE SCRAMBLE LOGIC ---
+        const scrambleWords = ["women", "Most", "stayed", "at", "home"];
+        const correctSentence = "Most women stayed at home";
+        let currentSentence = [];
+
+        function initScramble() {
+            const container = document.getElementById('scramble-source');
+            container.innerHTML = '';
+            document.getElementById('scramble-target').innerText = '';
+            currentSentence = [];
+            
+            // Shuffle
+            const shuffled = [...scrambleWords].sort(() => Math.random() - 0.5);
+            
+            shuffled.forEach(word => {
+                const btn = document.createElement('button');
+                btn.className = "scramble-word bg-green-100 text-green-800 px-3 py-1 rounded border border-green-300 font-bold hover:bg-green-200";
+                btn.innerText = word;
+                btn.onclick = () => addToSentence(word, btn);
+                container.appendChild(btn);
+            });
+        }
+
+        function addToSentence(word, btn) {
+            currentSentence.push(word);
+            btn.style.display = 'none';
+            updateTarget();
+        }
+
+        function updateTarget() {
+            const target = document.getElementById('scramble-target');
+            target.innerText = currentSentence.join(' ');
+            
+            if (currentSentence.length === scrambleWords.length) {
+                const msg = document.getElementById('scramble-msg');
+                if (currentSentence.join(' ') === correctSentence) {
+                    target.classList.add('bg-green-50', 'text-green-700');
+                    msg.innerText = "Correct! Great grammar skills! 🎉";
+                } else {
+                    target.classList.add('bg-red-50', 'text-red-700');
+                    msg.innerText = "Oops! Order is incorrect. Try again.";
+                    msg.className = "text-sm font-bold mt-2 h-5 text-red-600";
+                }
+            }
+        }
+
+        function resetScramble() {
+             document.getElementById('scramble-msg').innerText = "";
+             document.getElementById('scramble-target').className = "flex-grow bg-white border-b-2 border-green-400 h-12 flex items-center px-4 font-bold text-lg text-gray-700 rounded-t";
+             initScramble();
+        }
+
+        // --- STUDENT CHOOSER ---
+        function pickStudent() {
+            const modal = document.getElementById('student-modal');
+            const numDisplay = document.getElementById('student-number');
+            modal.classList.remove('hidden');
+            
+            let count = 0;
+            const interval = setInterval(() => {
+                numDisplay.innerText = Math.floor(Math.random() * 36) + 1;
+                count++;
+                if(count > 20) {
+                    clearInterval(interval);
+                    // Final lucky number
+                    const final = Math.floor(Math.random() * 36) + 1;
+                    numDisplay.innerText = final;
+                    // Pop animation
+                    numDisplay.style.transform = "scale(1.2)";
+                    setTimeout(() => numDisplay.style.transform = "scale(1)", 200);
+                }
+            }, 80);
+        }
+
+        // Initialize
+        renderStory();
+        renderCultureChecklists();
+        initDragGame();
+        initScramble();
+        openTab('karagoz');
+
+    </script>
+</body>
+</html>
